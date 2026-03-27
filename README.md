@@ -1,42 +1,94 @@
 # Multi-Cloud Cost & Resource Tracker
 
-Production-grade starter for a multi-cloud cost and resource tracking platform.
+Production-grade platform for multi-cloud cost and resource tracking, analytics, and governance.
 
-## Core Documentation
+## Overview
 
-- Platform installation, production deployment, architecture, operations, and support guide:
-  - `docs/platform-install-deploy-support-guide.md`
-- Docker deployment guide:
-  - `docs/docker-deployment.md`
-- Customer-facing installation manual:
-  - `docs/customer-installation-manual.md`
-- DBA runbook:
-  - `docs/dba-runbook.md`
-- Production cutover checklist:
-  - `docs/production-cutover-checklist.md`
-- Phase setup and build notes:
-  - `docs/phase-1-setup.md`
-  - `docs/phase-1.md`
-  - `docs/phase-2.md`
-  - `docs/phase-3.md`
-  - `docs/phase-4.md`
-  - `docs/phase-5.md`
-  - `docs/phase-6.md`
-  - `docs/phase-7.md`
-  - `docs/phase-9-roadmap.md`
+This repository contains a complete working prototype and deployment for:
+- multi-cloud account onboarding (AWS, Azure, GCP, Oracle OCI)
+- resource discovery and metadata persistence
+- cost ingestion pipelines and normalization across providers
+- analytics, dashboards, recommendations, and FinOps telemetry
+- governance, RBAC, scheduler, and audit history
 
-## Stack
+Supported:
+- backend API server: Python FastAPI
+- frontend UI: Angular 17+ (standalone module design)
+- data store: Oracle (PL/SQL packages, tables, views, reports)
+- orchestration: Docker Compose for local/dev and documented production topology
 
-- Frontend: Angular 17+ standalone architecture with Material-ready structure
-- Backend: FastAPI with async APIs and JWT auth
-- Database: Oracle with PL/SQL-centric objects
+## Current status (up-to-date)
 
-## Phase Plan
+- All core phases (1..9) are implemented in code and validation scripts
+- Backend tests in `backend/tests/` cover API, normalization, recommendation, dashboard
+- Scripts in `backend/scripts/` support backfill, health checks, phase validation
+- Database schema and validation scripts in `database/` from 001..024
+- Deployment and runbooks in `docs/` and `deploy/` (Nginx config, production cutover, DB runbook)
 
-1. Foundation and authentication skeleton
-2. Cloud account onboarding and resource inventory
-3. Cost ingestion and normalization
-4. Dashboard analytics and reporting
-5. Governance, scheduling, and production hardening
+## Repository structure
 
-This repository now includes implementation across the foundation, onboarding, discovery, cost, dashboard, governance, and operations hardening phases reflected in the documentation above.
+- `/backend`: FastAPI app + packages
+  - `/app/api`: REST endpoints
+  - `/app/core`: auth, config, dependency setup
+  - `/app/db`: database connection and models
+  - `/app/models` & `/app/schemas`: pydantic models and SQLAlchemy models
+  - `/app/services`: business logic for cost, accounts, dashboard, recommendations
+  - `/scripts`: integration and validation helpers
+  - `/tests`: pytest suite
+- `/frontend`: Angular app source and Dockerfile
+- `/database`: SQL scripts for schema/packages/seed/validation phases
+- `/docs`: detailed phase guides + installation/runbooks
+- `/deploy`: Nginx and prod pipeline config
+
+## Quick start (dev)
+
+1. clone repo
+2. install docker and docker-compose
+3. run database and app services:
+
+   ```bash
+   docker compose up --build
+   ```
+
+4. backend API: `http://localhost:8000`
+5. frontend UI: `http://localhost:4200`
+
+## Backend local dev
+
+```bash
+cd backend
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+pytest -q
+```
+
+## Frontend local dev
+
+```bash
+cd frontend
+npm install
+npm start
+```
+
+## Testing
+
+- `pytest -q` from `backend` runs unit/integration tests
+- `backend/scripts/*.py` are manual test runners for Oracle, Redis, and discovery
+
+## Docs to read
+
+- `docs/platform-install-deploy-support-guide.md`
+- `docs/docker-deployment.md`
+- `docs/customer-installation-manual.md`
+- `docs/dba-runbook.md`
+- `docs/production-cutover-checklist.md`
+- phase documentation: `docs/phase-1.md` through `docs/phase-9-roadmap.md`
+
+## Notes
+
+- `database/025_bootstrap_required_objects.sql` is final bootstrap state for production installation
+- Service account and secret management is expected via environment variables; check `backend/app/core/config.py`
+- Monitoring and alerting config is not included by default; add per cloud provider and Kubernetes style deployment.
+
