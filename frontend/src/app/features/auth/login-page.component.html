@@ -1,0 +1,153 @@
+<section class="login-shell">
+  <div class="auth-frame">
+    <section class="brand-panel">
+      <div class="brand-topline">
+        <p class="eyebrow">Multi-Cloud Command Center</p>
+        <span class="status-pill">Live workspace</span>
+      </div>
+
+      <h1>Cloud spend clarity with a control-room experience.</h1>
+      <p class="brand-copy">
+        Bring AWS, Azure, OCI, and GCP visibility into a single operating view built for finance, cloud ops, and governance teams.
+      </p>
+
+      <div class="narrative-panel">
+        <div class="narrative-copy">
+          <p class="narrative-label">Platform Lens</p>
+          <p class="narrative-text">
+            Move from fragmented billing consoles to one secure workspace for onboarding, visibility, and operational review.
+          </p>
+        </div>
+
+        <div class="signal-grid">
+          <article class="signal-card">
+            <span class="signal-value">$18.4K</span>
+            <span class="signal-label">Monthly spend normalized</span>
+          </article>
+          <article class="signal-card">
+            <span class="signal-value">412</span>
+            <span class="signal-label">Resources under watch</span>
+          </article>
+          <article class="signal-card">
+            <span class="signal-value">09</span>
+            <span class="signal-label">Active cost alerts</span>
+          </article>
+        </div>
+      </div>
+
+      <div class="capability-rail">
+        <article class="capability-card">
+          <span class="capability-kicker">Secure Access</span>
+          <strong>JWT sessions and protected APIs</strong>
+        </article>
+        <article class="capability-card">
+          <span class="capability-kicker">Data Layer</span>
+          <strong>Oracle-backed telemetry and audit flow</strong>
+        </article>
+      </div>
+
+      <div class="trust-row">
+        <span>JWT-secured access</span>
+        <span>Oracle-backed data layer</span>
+        <span>FastAPI + Angular</span>
+      </div>
+    </section>
+
+    <mat-card class="login-card">
+      <div class="card-header">
+        <div>
+          <p class="eyebrow">Identity & Access</p>
+          <h2>{{ authMode === 'login' ? 'Welcome back' : 'Create your workspace access' }}</h2>
+          <p class="intro">
+            {{ authMode === 'login'
+              ? 'Sign in to continue to the multi-cloud cost workspace.'
+              : 'Register a new platform account with secure credentials.' }}
+          </p>
+        </div>
+
+        <div class="mode-switch">
+          <button
+            mat-stroked-button
+            type="button"
+            [class.active-mode]="authMode === 'login'"
+            (click)="switchMode('login')">
+            Sign In
+          </button>
+          <button
+            mat-stroked-button
+            type="button"
+            [class.active-mode]="authMode === 'register'"
+            (click)="switchMode('register')">
+            Register
+          </button>
+        </div>
+      </div>
+
+      <form *ngIf="authMode === 'login'" class="auth-form" [formGroup]="loginForm" (ngSubmit)="submitLogin()">
+        <div class="field-grid single-column">
+          <label class="field-block">
+            <span class="field-label">Email Address</span>
+            <input class="auth-input" formControlName="email" type="email" placeholder="name@company.com" />
+          </label>
+
+          <label class="field-block">
+            <span class="field-label">Password</span>
+            <input class="auth-input" formControlName="password" type="password" placeholder="Enter your password" />
+          </label>
+        </div>
+
+        <p class="success" *ngIf="successMessage">{{ successMessage }}</p>
+        <p class="error" *ngIf="errorMessage">{{ errorMessage }}</p>
+
+        <div class="auth-actions">
+          <button class="primary-action" mat-raised-button color="primary" type="submit" [disabled]="isSubmitting">
+            {{ isSubmitting ? 'Signing In...' : 'Login' }}
+          </button>
+
+          <p class="micro-copy">Secure access for finance, platform, and governance operators.</p>
+        </div>
+      </form>
+
+      <form *ngIf="authMode === 'register'" class="auth-form" [formGroup]="registerForm" (ngSubmit)="submitRegistration()">
+        <div class="field-grid">
+          <label class="field-block full-span">
+            <span class="field-label">Full Name</span>
+            <input class="auth-input" formControlName="full_name" type="text" placeholder="Enter your full name" />
+          </label>
+
+          <label class="field-block full-span">
+            <span class="field-label">Email Address</span>
+            <input class="auth-input" formControlName="email" type="email" placeholder="name@company.com" />
+          </label>
+
+          <label class="field-block">
+            <span class="field-label">Password</span>
+            <input class="auth-input" formControlName="password" type="password" placeholder="Create a strong password" />
+          </label>
+
+          <label class="field-block">
+            <span class="field-label">Confirm Password</span>
+            <input class="auth-input" formControlName="confirm_password" type="password" placeholder="Repeat your password" />
+          </label>
+        </div>
+
+        <p class="success" *ngIf="successMessage">{{ successMessage }}</p>
+        <p class="error" *ngIf="errorMessage">{{ errorMessage }}</p>
+
+        <div class="auth-actions">
+          <button class="primary-action" mat-raised-button color="primary" type="submit" [disabled]="isSubmitting">
+            {{ isSubmitting ? 'Creating Account...' : 'Create Account' }}
+          </button>
+
+          <p class="micro-copy">Passwords stay hashed and account access is protected by token-based auth.</p>
+        </div>
+      </form>
+
+      <div class="compliance-row">
+        <span>Fast onboarding</span>
+        <span>Protected API access</span>
+        <span>Audit-friendly workflow</span>
+      </div>
+    </mat-card>
+  </div>
+</section>

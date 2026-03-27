@@ -1,0 +1,52 @@
+html, body {
+  margin: 0;
+  min-height: 100%;
+  font-family: "Avenir Next", "Segoe UI Variable", "Trebuchet MS", sans-serif;
+  background: #eef3f8;
+  color: #17202a;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+:root {
+  color-scheme: light;
+  --surface-0: #f8fbff;
+  --surface-1: rgba(255, 255, 255, 0.88);
+  --surface-2: #0f2033;
+  --surface-3: #eef4fa;
+  --text-1: #122033;
+  --text-2: #64748b;
+  --accent-1: #38b2ac;
+  --accent-2: #63b3ed;
+  --accent-3: #ff9e51;
+  --line-soft: rgba(148, 163, 184, 0.24);
+  --shadow-soft: 0 18px 40px rgba(15, 23, 42, 0.08);
+}
+
+body {
+  min-height: 100vh;
+  background:
+    radial-gradient(circle at top left, rgba(99, 179, 237, 0.12), transparent 18%),
+    linear-gradient(180deg, #f8fbff 0%, #eef3f8 100%);
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

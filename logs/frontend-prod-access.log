@@ -1,0 +1,6 @@
+127.0.0.1 - - [27/Mar/2026:01:22:27 +0000] "HEAD / HTTP/1.1" 200 0 "-" "curl/7.76.1"
+192.168.1.6 - - [27/Mar/2026:01:22:44 +0000] "GET /dashboard HTTP/1.1" 200 1160 "http://192.168.1.17:4300/workspace" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36"
+192.168.1.6 - - [27/Mar/2026:01:22:44 +0000] "GET /polyfills.js HTTP/1.1" 200 34519 "http://192.168.1.17:4300/dashboard" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36"
+192.168.1.6 - - [27/Mar/2026:01:22:44 +0000] "GET /styles.css HTTP/1.1" 200 753 "http://192.168.1.17:4300/dashboard" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36"
+192.168.1.6 - - [27/Mar/2026:01:22:44 +0000] "GET /main.js HTTP/1.1" 200 836706 "http://192.168.1.17:4300/dashboard" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36"
+192.168.1.6 - - [27/Mar/2026:01:22:45 +0000] "GET /favicon.ico HTTP/1.1" 200 1 "http://192.168.1.17:4300/dashboard" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36"

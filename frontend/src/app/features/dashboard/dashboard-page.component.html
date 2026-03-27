@@ -1,0 +1,888 @@
+<section class="dashboard-shell">
+  <section class="control-card">
+    <div class="section-head">
+      <div>
+        <span class="eyebrow">Control Plane</span>
+        <h2>Page filters, saved views, and exports</h2>
+        <p class="section-copy">
+          Apply one page-level view across cost, operations, governance, and inventory workflows.
+        </p>
+      </div>
+      <div class="export-actions">
+        <button class="toolbar-action" type="button" (click)="exportCurrentViewAsCsv()">CSV</button>
+        <button class="toolbar-action" type="button" (click)="exportCurrentViewAsExcel()">Excel</button>
+        <button class="toolbar-action" type="button" (click)="exportCurrentViewAsPdf()">PDF Summary</button>
+      </div>
+    </div>
+
+    <div class="saved-view-row">
+      <button
+        *ngFor="let view of savedViews"
+        class="saved-view-chip"
+        type="button"
+        [class.saved-view-active]="currentSavedViewId === view.id"
+        (click)="applySavedView(view.id)">
+        {{ view.label }}
+      </button>
+      <button class="saved-view-chip clear-chip" type="button" (click)="clearAllFilters()">Clear Filters</button>
+    </div>
+
+    <div class="filter-grid">
+      <label class="selector-field">
+        <span class="selector-label">Provider</span>
+        <select class="account-selector" [value]="pageFilters.provider" (change)="onProviderFilterChange($event)">
+          <option value="ALL">All Providers</option>
+          <option *ngFor="let provider of providerFilterOptions" [value]="provider">{{ provider }}</option>
+        </select>
+      </label>
+
+      <label class="selector-field">
+        <span class="selector-label">Account</span>
+        <select class="account-selector" [value]="pageFilters.accountId ?? 'all'" (change)="onAccountFilterChange($event)">
+          <option value="all">All Accounts</option>
+          <option *ngFor="let account of accountFilterOptions" [value]="account.cloud_account_id">
+            {{ account.account_name }} ({{ account.cloud_provider }})
+          </option>
+        </select>
+      </label>
+
+      <label class="selector-field">
+        <span class="selector-label">Region</span>
+        <select class="account-selector" [value]="pageFilters.region" (change)="onRegionFilterChange($event)">
+          <option value="ALL">All Regions</option>
+          <option *ngFor="let region of regionFilterOptions" [value]="region">{{ region }}</option>
+        </select>
+      </label>
+
+      <label class="selector-field">
+        <span class="selector-label">Environment</span>
+        <select class="account-selector" [value]="pageFilters.environment" (change)="onEnvironmentFilterChange($event)">
+          <option value="ALL">All Environments</option>
+          <option *ngFor="let environment of environmentFilterOptions" [value]="environment">{{ environment }}</option>
+        </select>
+      </label>
+
+      <label class="selector-field">
+        <span class="selector-label">Owner</span>
+        <select class="account-selector" [value]="pageFilters.owner" (change)="onOwnerFilterChange($event)">
+          <option value="ALL">All Owners</option>
+          <option *ngFor="let owner of ownerFilterOptions" [value]="owner">{{ owner }}</option>
+        </select>
+      </label>
+
+      <label class="selector-field">
+        <span class="selector-label">Application</span>
+        <select class="account-selector" [value]="pageFilters.application" (change)="onApplicationFilterChange($event)">
+          <option value="ALL">All Applications</option>
+          <option *ngFor="let application of applicationFilterOptions" [value]="application">{{ application }}</option>
+        </select>
+      </label>
+    </div>
+
+    <p class="success-copy" *ngIf="productMessage">{{ productMessage }}</p>
+  </section>
+
+  <section class="hero-grid" *ngIf="isChartsPage">
+    <mat-card class="hero-card total-card">
+      <div class="hero-topline">
+        <span class="eyebrow">Spend Overview</span>
+        <span class="status-pill">{{ isLoadingOverview ? 'Refreshing' : 'Live data' }}</span>
+      </div>
+
+      <h1>Total cost across all clouds</h1>
+      <div class="cost-value">
+        {{ isLoadingOverview ? 'Loading...' : totalCostDisplay }}
+      </div>
+
+      <p class="hero-copy">
+        Unified billing-month spend across all linked AWS, Azure, GCP, and OCI accounts.
+      </p>
+
+      <div class="hero-meta">
+        <article class="meta-chip">
+          <span class="meta-label">Billing Month</span>
+          <strong>{{ selectedMonthStart }}</strong>
+        </article>
+        <article class="meta-chip">
+          <span class="meta-label">Providers Reporting</span>
+          <strong>{{ activeProviderCount }}/4</strong>
+        </article>
+      </div>
+
+      <p class="error-copy" *ngIf="dashboardErrorMessage">{{ dashboardErrorMessage }}</p>
+
+      <div class="hero-actions">
+        <a mat-raised-button color="primary" routerLink="/accounts">Manage Accounts</a>
+      </div>
+    </mat-card>
+
+    <mat-card class="hero-card provider-card">
+      <div class="section-head">
+        <div>
+          <span class="eyebrow">Cost Per Provider</span>
+          <h2>AWS, Azure, GCP, OCI</h2>
+        </div>
+        <span class="mini-badge">{{ isLoadingOverview ? 'Updating' : 'Monthly total' }}</span>
+      </div>
+
+      <div class="provider-grid">
+        <article class="provider-tile provider-tile-action" *ngFor="let item of providerCosts; trackBy: trackByProvider" (click)="drillToProvider(item.provider)">
+          <div class="provider-labels">
+            <span class="provider-name">{{ item.provider }}</span>
+            <span class="provider-state">Cloud spend</span>
+          </div>
+          <strong class="provider-amount">{{ isLoadingOverview ? 'Loading...' : item.amount }}</strong>
+        </article>
+      </div>
+    </mat-card>
+  </section>
+
+  <ng-template #emptyActionResults>
+    <div class="empty-state-card">
+      <strong>No matching resources</strong>
+      <span class="inventory-copy">This action card does not have any resources in the current dashboard scope.</span>
+    </div>
+  </ng-template>
+
+  <section class="insight-grid" *ngIf="isWorkspacePage">
+    <mat-card class="ops-card">
+      <div class="section-head">
+        <div>
+          <span class="eyebrow">Executive Dashboard</span>
+          <h2>Spend, budgets, anomalies, and savings</h2>
+          <p class="section-copy">
+            Executive-level financial controls and optimization signals driven from backend cost, alert, and recommendation analytics.
+          </p>
+        </div>
+        <span class="mini-badge">{{ isLoadingOverview ? 'Refreshing' : 'Executive live' }}</span>
+      </div>
+
+      <div class="ops-kpi-grid">
+        <article
+          class="ops-kpi-card"
+          [class.interactive-kpi-card]="isExecutiveDetailCard(item)"
+          *ngFor="let item of executiveKpiCards; trackBy: trackByInsightKpi"
+          (click)="openExecutiveDetail(item)">
+          <span class="inventory-label">{{ item.label }}</span>
+          <strong class="inventory-value">{{ isLoadingOverview ? '...' : item.value }}</strong>
+          <span class="inventory-copy">{{ item.subtitle }}</span>
+        </article>
+      </div>
+
+      <section class="insight-list-card" *ngIf="selectedExecutiveDetailId === 'anomaly-alerts'">
+        <div class="inventory-chart-head">
+          <h3>Anomaly Alert Details</h3>
+          <div class="saved-view-row">
+            <span class="provider-state">{{ executiveAnomalyDetailRows.length }} items</span>
+            <button class="toolbar-action" type="button" (click)="$event.stopPropagation(); closeExecutiveDetail()">Close</button>
+          </div>
+        </div>
+        <div class="alert-list" *ngIf="executiveAnomalyDetailRows.length > 0; else emptyExecutiveAlerts">
+          <article class="alert-row" *ngFor="let item of executiveAnomalyDetailRows | slice:0:12">
+            <div class="exposure-title-row">
+              <span class="provider-name">{{ item.title }}</span>
+              <span class="severity-pill" [ngClass]="getSeverityClass(item.severity)">
+                {{ item.changePercent !== null && item.changePercent !== undefined ? (item.changePercent | number:'1.0-0') + '%' : item.severity }}
+              </span>
+            </div>
+            <p class="idle-detail-copy">{{ item.subtitle }}</p>
+            <p class="exposure-reason">{{ item.message }}</p>
+            <p class="idle-detail-copy" *ngIf="item.baselineAmount !== null && item.baselineAmount !== undefined && item.currentAmount !== null && item.currentAmount !== undefined">
+              Baseline {{ formatCurrency(item.baselineAmount, item.currencyCode || primaryCurrencyCode) }}
+              · Current {{ formatCurrency(item.currentAmount, item.currencyCode || primaryCurrencyCode) }}
+            </p>
+          </article>
+        </div>
+      </section>
+
+      <div class="insight-list-grid">
+        <section class="insight-list-card anomaly-card">
+          <div class="inventory-chart-head">
+            <h3>Top 10 Costly Accounts</h3>
+            <span class="provider-state">Monthly cost</span>
+          </div>
+          <div class="service-list" *ngIf="executiveInsights.top_costly_accounts.length > 0; else emptyExecutiveAccounts">
+            <button class="service-row service-row-button" type="button" *ngFor="let item of executiveInsights.top_costly_accounts" (click)="drillToAccount(item.cloud_account_id)">
+              <span class="service-name">{{ item.account_name }} ({{ item.cloud_provider }})</span>
+              <strong class="service-amount">{{ formatCurrency(item.total_cost, item.currency_code) }}</strong>
+            </button>
+          </div>
+        </section>
+
+        <section class="insight-list-card">
+          <div class="inventory-chart-head">
+            <h3>Top 10 Costly Services</h3>
+            <span class="provider-state">Monthly service spend</span>
+          </div>
+          <div class="service-list" *ngIf="executiveInsights.top_costly_services.length > 0; else emptyExecutiveServices">
+            <div class="service-row" *ngFor="let item of executiveInsights.top_costly_services">
+              <span class="service-name">{{ item.service_label }}</span>
+              <strong class="service-amount">{{ formatCurrency(item.total_cost, item.currency_code) }}</strong>
+            </div>
+          </div>
+        </section>
+
+        <section class="insight-list-card savings-pipeline-card">
+          <div class="inventory-chart-head">
+            <h3>Savings Opportunity Pipeline</h3>
+            <div class="pipeline-summary">
+              <strong class="pipeline-total-savings">
+                {{ formatCurrency(executiveInsights.savings_pipeline.estimated_monthly_savings, primaryCurrencyCode) }}
+              </strong>
+              <span class="provider-state">{{ executiveInsights.savings_pipeline.open_count }} open</span>
+            </div>
+          </div>
+          <p class="section-copy recommendation-copy" *ngIf="executiveInsights.savings_pipeline.top_recommendations.length > 0">
+            Ranked savings opportunities generated from backend analytics across rightsizing, storage cleanup, and commitment planning signals.
+            Total estimated monthly savings across all listed opportunities is
+            {{ formatCurrency(executiveInsights.savings_pipeline.estimated_monthly_savings, primaryCurrencyCode) }}.
+          </p>
+          <div class="service-list recommendation-list-scroll" *ngIf="executiveInsights.savings_pipeline.top_recommendations.length > 0; else emptyExecutiveSavings">
+            <div class="service-row recommendation-row" *ngFor="let item of visibleSavingsPipelineRecommendations; trackBy: trackByRecommendation">
+              <div class="recommendation-main">
+                <span class="service-name">{{ item.recommendation_title }}</span>
+                <span class="recommendation-meta">{{ item.account_name }} · {{ item.cloud_provider }} · {{ item.status }} · {{ item.action_owner || 'Unassigned' }}</span>
+                <span class="recommendation-meta">{{ item.recommended_action || 'Review recommendation' }}</span>
+              </div>
+              <div class="recommendation-actions">
+                <strong class="service-amount">{{ formatCurrency(item.estimated_monthly_savings, primaryCurrencyCode) }}</strong>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </mat-card>
+  </section>
+
+  <section class="action-card-grid" *ngIf="isWorkspacePage">
+    <article class="action-card" *ngFor="let card of actionCards">
+      <span class="inventory-label">{{ card.title }}</span>
+      <strong class="inventory-value">{{ card.value }}</strong>
+      <span class="inventory-copy">{{ card.subtitle }}</span>
+      <div class="action-card-actions">
+        <button class="toolbar-action" type="button" (click)="viewActionCard(card.id)">View all</button>
+        <button class="toolbar-action" type="button" (click)="exportActionCard(card.id)">Export</button>
+        <button class="toolbar-action" type="button" (click)="createRecommendationTicket(card.id)">Create recommendation ticket</button>
+      </div>
+    </article>
+  </section>
+
+  <section class="ops-grid" *ngIf="isWorkspacePage">
+    <mat-card class="ops-card">
+      <div class="section-head">
+        <div>
+          <span class="eyebrow">Phase 9 Operations Center</span>
+          <h2>Account health and sync productivity</h2>
+          <p class="section-copy">
+            Operational visibility for linked cloud accounts, including stale accounts, missing inventory, and cost sync gaps.
+          </p>
+        </div>
+        <span class="mini-badge">{{ isLoadingOverview ? 'Refreshing' : 'Operations live' }}</span>
+      </div>
+
+      <div class="ops-kpi-grid">
+        <article class="ops-kpi-card" *ngFor="let item of operationsKpiCards; trackBy: trackByOperationsKpi">
+          <span class="inventory-label">{{ item.label }}</span>
+          <strong class="inventory-value">{{ isLoadingOverview ? '...' : item.value }}</strong>
+          <span class="inventory-copy">{{ item.subtitle }}</span>
+        </article>
+      </div>
+
+      <div class="ops-health-list" *ngIf="accountHealthRows.length > 0; else accountHealthEmpty">
+        <article class="ops-health-row ops-health-row-action" *ngFor="let item of accountHealthRows; trackBy: trackByAccountHealth" (click)="drillToAccount(item.cloud_account_id)">
+          <div class="ops-health-main">
+            <div class="ops-health-title-row">
+              <div>
+                <span class="provider-name">{{ item.account_name }}</span>
+                <p class="ops-health-copy">
+                  {{ item.cloud_provider }} · {{ item.region_code || 'Region not set' }} · {{ item.resource_count }} resources
+                </p>
+              </div>
+              <span class="health-pill" [ngClass]="getFreshnessClass(item.freshness_status)">
+                {{ getFreshnessLabel(item.freshness_status) }}
+              </span>
+            </div>
+
+            <div class="ops-health-metrics">
+              <span>Idle: <strong>{{ item.idle_resource_count }}</strong></span>
+              <span>Exposure: <strong>{{ item.public_exposure_count }}</strong></span>
+              <span>Inventory refresh: <strong>{{ formatTimestamp(item.last_resource_refresh_at) }}</strong></span>
+              <span>Cost refresh: <strong>{{ item.last_cost_usage_date || 'Not available' }}</strong></span>
+              <span>Discovery job: <strong>{{ item.latest_discovery_ui_status || 'Not started' }}</strong></span>
+              <span>Last successful sync: <strong>{{ formatTimestamp(item.last_successful_sync_at) }}</strong></span>
+            </div>
+          </div>
+        </article>
+      </div>
+
+      <ng-template #accountHealthEmpty>
+        <div class="trend-empty">
+          {{ isLoadingOverview ? 'Loading account health...' : 'No linked account health data available yet' }}
+        </div>
+      </ng-template>
+    </mat-card>
+
+    <mat-card class="ops-card governance-card">
+      <div class="section-head">
+        <div>
+          <span class="eyebrow">Governance Snapshot</span>
+          <h2>Cleanup and exposure priorities</h2>
+          <p class="section-copy">
+            Fast review of idle inventory, public-exposure signals, tagging gaps, and compute posture from the current inventory model.
+          </p>
+        </div>
+        <span class="mini-badge">{{ isLoadingOverview ? 'Refreshing' : 'Governance live' }}</span>
+      </div>
+
+      <div class="ops-kpi-grid">
+        <article class="ops-kpi-card" *ngFor="let item of governanceKpiCards; trackBy: trackByOperationsKpi">
+          <span class="inventory-label">{{ item.label }}</span>
+          <strong class="inventory-value">{{ isLoadingOverview ? '...' : item.value }}</strong>
+          <span class="inventory-copy">{{ item.subtitle }}</span>
+        </article>
+      </div>
+    </mat-card>
+  </section>
+
+  <section class="trend-grid" *ngIf="isChartsPage">
+    <mat-card class="trend-toolbar-card">
+      <div class="trend-toolbar">
+        <div>
+          <span class="eyebrow">Trend Scope</span>
+          <h2>Daily and monthly trends</h2>
+          <p class="section-copy">
+            Select a linked account to view both daily and monthly trend charts for that account, or keep All Accounts for the global view.
+          </p>
+        </div>
+
+        <div class="trend-toolbar-actions">
+          <label class="selector-field">
+            <span class="selector-label">Trend Scope</span>
+            <select class="account-selector" [value]="selectedCloudAccountId ?? 'all'" (change)="onTrendAccountChange($event)">
+              <option value="all">All Accounts</option>
+              <option
+                *ngFor="let account of cloudAccounts; trackBy: trackByCloudAccount"
+                [value]="account.cloud_account_id">
+                {{ account.account_name }} ({{ account.cloud_provider }})
+              </option>
+            </select>
+          </label>
+
+          <span class="mini-badge">{{ isLoadingTrends ? 'Refreshing' : selectedTrendAccountLabel }}</span>
+        </div>
+      </div>
+
+      <p class="error-copy trend-error" *ngIf="trendErrorMessage">{{ trendErrorMessage }}</p>
+    </mat-card>
+
+    <mat-card class="trend-card">
+      <div class="section-head">
+        <div>
+          <span class="eyebrow">Daily Trend</span>
+          <h2>Daily spend trend</h2>
+          <p class="section-copy">
+            Daily cost movement for {{ selectedTrendAccountLabel }} in the current billing month.
+          </p>
+          <p class="section-copy">
+            {{ isLoadingTrends ? 'Checking latest cost sync...' : dailyTrendFreshnessLabel }}
+          </p>
+        </div>
+        <span class="mini-badge">{{ isLoadingTrends ? 'Refreshing' : 'Daily chart' }}</span>
+      </div>
+
+      <div class="chart-shell" *ngIf="!isLoadingTrends && hasDailyTrendData; else dailyTrendEmpty">
+        <canvas
+          baseChart
+          [data]="dailyTrendChartData"
+          [options]="dailyTrendChartOptions"
+          [type]="lineChartType"></canvas>
+      </div>
+
+      <ng-template #dailyTrendEmpty>
+        <div class="trend-empty">
+          {{ isLoadingTrends ? 'Loading daily trend...' : 'No daily trend data yet' }}
+        </div>
+      </ng-template>
+    </mat-card>
+
+    <mat-card class="trend-card">
+      <div class="section-head">
+        <div>
+          <span class="eyebrow">Monthly Trend</span>
+          <h2>Monthly spend trend</h2>
+          <p class="section-copy">
+            Recent monthly total cost for {{ selectedTrendAccountLabel }}, shown over the last six months using the same selected trend scope.
+          </p>
+        </div>
+        <span class="mini-badge">{{ isLoadingTrends ? 'Refreshing' : 'Monthly chart' }}</span>
+      </div>
+
+      <div class="chart-shell" *ngIf="!isLoadingTrends && hasMonthlyTrendData; else monthlyTrendEmpty">
+        <canvas
+          baseChart
+          [data]="monthlyTrendChartData"
+          [options]="monthlyTrendChartOptions"
+          [type]="barChartType"></canvas>
+      </div>
+
+      <ng-template #monthlyTrendEmpty>
+        <div class="trend-empty">
+          {{ isLoadingTrends ? 'Loading monthly trend...' : 'No monthly trend data yet' }}
+        </div>
+      </ng-template>
+    </mat-card>
+  </section>
+
+  <section class="insight-grid" *ngIf="isWorkspacePage">
+    <mat-card class="ops-card">
+      <div class="section-head">
+        <div>
+          <span class="eyebrow">Operations Dashboard</span>
+          <h2>Discovery failures, stale accounts, and operational debt</h2>
+          <p class="section-copy">
+            Operations-focused backend analytics for orphaned resources, expiring credentials, discovery failures, and stale synchronization posture.
+          </p>
+        </div>
+        <span class="mini-badge">{{ isLoadingOverview ? 'Refreshing' : 'Operations watchlist' }}</span>
+      </div>
+
+      <div class="ops-kpi-grid">
+        <article class="ops-kpi-card" *ngFor="let item of operationsInsightCards; trackBy: trackByInsightKpi">
+          <span class="inventory-label">{{ item.label }}</span>
+          <strong class="inventory-value">{{ isLoadingOverview ? '...' : item.value }}</strong>
+          <span class="inventory-copy">{{ item.subtitle }}</span>
+        </article>
+      </div>
+
+      <div class="insight-list-grid">
+        <section class="insight-list-card">
+          <div class="inventory-chart-head">
+            <h3>Orphaned Disks, IPs, Load Balancers</h3>
+            <span class="provider-state">{{ operationsInsights.orphaned_resources.length }} flagged</span>
+          </div>
+          <div class="alert-list" *ngIf="operationsInsights.orphaned_resources.length > 0; else emptyOrphaned">
+            <article class="alert-row" *ngFor="let item of operationsInsights.orphaned_resources | slice:0:6">
+              <div class="exposure-title-row">
+                <span class="provider-name">{{ item.resource_name }}</span>
+                <span class="severity-pill severity-medium">{{ item.orphan_type }}</span>
+              </div>
+              <p class="idle-detail-copy">{{ item.account_name }} · {{ item.provider }} · {{ item.region_code }}</p>
+              <p class="exposure-reason">{{ item.resource_type }} · {{ item.lifecycle_state }}</p>
+            </article>
+          </div>
+        </section>
+
+        <section class="insight-list-card">
+          <div class="inventory-chart-head">
+            <h3>Expiring Credentials</h3>
+            <span class="provider-state">{{ operationsInsights.expiring_credentials.length }} nearing expiry</span>
+          </div>
+          <div class="alert-list" *ngIf="operationsInsights.expiring_credentials.length > 0; else emptyExpiring">
+            <article class="alert-row" *ngFor="let item of operationsInsights.expiring_credentials | slice:0:6">
+              <div class="exposure-title-row">
+                <span class="provider-name">{{ item.account_name }}</span>
+                <span class="severity-pill severity-medium">{{ item.days_remaining }} days</span>
+              </div>
+              <p class="idle-detail-copy">{{ item.cloud_provider }} · {{ formatTimestamp(item.expiry_at) }}</p>
+              <p class="exposure-reason">{{ item.credential_reference || 'No external credential reference' }}</p>
+            </article>
+          </div>
+        </section>
+
+        <section class="insight-list-card">
+          <div class="inventory-chart-head">
+            <h3>Failed Discoveries</h3>
+            <span class="provider-state">{{ operationsInsights.failed_discoveries.length }} failing</span>
+          </div>
+          <div class="alert-list" *ngIf="operationsInsights.failed_discoveries.length > 0; else emptyDiscoveries">
+            <article class="alert-row" *ngFor="let item of operationsInsights.failed_discoveries | slice:0:6">
+              <div class="exposure-title-row">
+                <span class="provider-name">{{ item.account_name }}</span>
+                <span class="severity-pill" [ngClass]="getSeverityClass(item.severity)">{{ item.severity }}</span>
+              </div>
+              <p class="idle-detail-copy">{{ item.cloud_provider }} · {{ formatTimestamp(item.last_resource_refresh_at) }}</p>
+              <p class="exposure-reason">{{ item.alert_message }}</p>
+            </article>
+          </div>
+        </section>
+
+        <section class="insight-list-card">
+          <div class="inventory-chart-head">
+            <h3>Stale Accounts</h3>
+            <span class="provider-state">{{ operationsInsights.stale_accounts.length }} stale</span>
+          </div>
+          <div class="alert-list" *ngIf="operationsInsights.stale_accounts.length > 0; else emptyStale">
+            <article class="alert-row" *ngFor="let item of operationsInsights.stale_accounts | slice:0:6">
+              <div class="exposure-title-row">
+                <span class="provider-name">{{ item.account_name }}</span>
+                <span class="health-pill" [ngClass]="getFreshnessClass(item.freshness_status)">{{ getFreshnessLabel(item.freshness_status) }}</span>
+              </div>
+              <p class="idle-detail-copy">{{ item.cloud_provider }} · {{ item.region_code || 'Region not set' }}</p>
+              <p class="exposure-reason">Inventory refresh: {{ formatTimestamp(item.last_resource_refresh_at) }}</p>
+            </article>
+          </div>
+        </section>
+      </div>
+    </mat-card>
+  </section>
+
+  <mat-card class="inventory-card" *ngIf="isChartsPage">
+    <div class="section-head inventory-head">
+      <div>
+        <span class="eyebrow">Resource Inventory</span>
+        <h2>Infrastructure footprint across all clouds</h2>
+        <p class="section-copy">
+          Resource coverage for {{ selectedInventoryAccountLabel }}, grouped into compute, storage, databases, Kubernetes, and network inventory.
+        </p>
+      </div>
+      <div class="inventory-actions">
+        <label class="selector-field">
+          <span class="selector-label">Inventory Scope</span>
+          <select class="account-selector" [value]="selectedInventoryCloudAccountId ?? 'all'" (change)="onInventoryAccountChange($event)">
+            <option value="all">All Accounts</option>
+            <option
+              *ngFor="let account of cloudAccounts; trackBy: trackByCloudAccount"
+              [value]="account.cloud_account_id">
+              {{ account.account_name }} ({{ account.cloud_provider }})
+            </option>
+          </select>
+        </label>
+
+        <span class="mini-badge">{{ isLoadingInventory ? 'Refreshing' : selectedInventoryAccountLabel }}</span>
+      </div>
+    </div>
+
+    <p class="error-copy trend-error" *ngIf="inventoryErrorMessage">{{ inventoryErrorMessage }}</p>
+
+    <section class="inventory-kpis">
+      <article class="inventory-kpi" *ngFor="let card of resourceCategoryCards">
+        <span class="inventory-label">{{ card.label }}</span>
+        <strong class="inventory-value">{{ isLoadingInventory ? '...' : card.count }}</strong>
+        <span class="inventory-copy">{{ card.subtitle }}</span>
+      </article>
+    </section>
+
+    <section class="inventory-chart-grid">
+      <div class="inventory-chart-card">
+        <div class="inventory-chart-head">
+          <h3>Category mix</h3>
+          <span class="provider-state">{{ selectedInventoryAccountLabel }}</span>
+        </div>
+
+        <div class="chart-shell inventory-chart-shell" *ngIf="!isLoadingInventory; else inventoryLoading">
+          <canvas
+            baseChart
+            [data]="resourceCategoryChartData"
+            [options]="resourceCategoryChartOptions"
+            [type]="doughnutChartType"></canvas>
+        </div>
+      </div>
+
+      <div class="inventory-chart-card">
+        <div class="inventory-chart-head">
+          <h3>Inventory by provider</h3>
+          <span class="provider-state">{{ selectedInventoryAccountLabel }}</span>
+        </div>
+
+        <div class="chart-shell inventory-chart-shell" *ngIf="!isLoadingInventory; else inventoryLoading">
+          <canvas
+            baseChart
+            [data]="resourceProviderChartData"
+            [options]="resourceProviderChartOptions"
+          [type]="barChartType"></canvas>
+        </div>
+      </div>
+
+      <div class="inventory-chart-card idle-resource-card">
+        <div class="inventory-chart-head">
+          <div>
+            <h3>Idle resources by type</h3>
+            <p class="chart-copy">
+              Idle resources are identified from inactive lifecycle states such as stopped, deallocated, terminated, shutdown, and inactive.
+            </p>
+          </div>
+          <span class="provider-state">{{ totalIdleResourceCount }} idle</span>
+        </div>
+
+        <div class="chart-shell inventory-chart-shell idle-chart-shell" *ngIf="!isLoadingInventory && hasIdleResourceData; else idleInventoryEmpty">
+          <canvas
+            baseChart
+            [data]="idleResourceChartData"
+            [options]="idleResourceChartOptions"
+            [type]="barChartType"></canvas>
+        </div>
+
+        <ng-template #idleInventoryEmpty>
+          <div class="trend-empty">
+            {{ isLoadingInventory ? 'Loading idle resource inventory...' : 'No idle resources detected for this scope' }}
+          </div>
+        </ng-template>
+
+        <div class="idle-resource-list">
+          <article class="idle-resource-row" *ngFor="let item of idleResourceTypeItems">
+            <div>
+              <span class="idle-resource-label">{{ item.label }}</span>
+              <p class="idle-resource-copy">{{ item.subtitle }}</p>
+            </div>
+            <strong class="idle-resource-value">{{ isLoadingInventory ? '...' : item.count }}</strong>
+          </article>
+        </div>
+
+      </div>
+
+      <div class="inventory-chart-card public-exposure-card">
+        <div class="inventory-chart-head">
+          <div>
+            <h3>Potential internet-reachable resources</h3>
+            <p class="chart-copy">
+              Exposure is inferred from network signals, endpoint metadata, and resource context. This highlights assets that may be internet-reachable and should be validated.
+            </p>
+          </div>
+          <span class="provider-state">{{ totalPublicExposureCount }} flagged</span>
+        </div>
+
+        <div class="chart-shell inventory-chart-shell" *ngIf="!isLoadingInventory && hasPublicExposureData; else publicExposureEmpty">
+          <canvas
+            baseChart
+            [data]="publicExposureChartData"
+            [options]="publicExposureChartOptions"
+            [type]="barChartType"></canvas>
+        </div>
+
+        <ng-template #publicExposureEmpty>
+          <div class="trend-empty">
+            {{ isLoadingInventory ? 'Loading exposure review signals...' : 'No internet-reachable assets detected for this scope' }}
+          </div>
+        </ng-template>
+
+      </div>
+    </section>
+
+    <ng-template #inventoryLoading>
+      <div class="trend-empty">Loading resource inventory...</div>
+    </ng-template>
+  </mat-card>
+
+  <mat-card class="service-card" *ngIf="isWorkspacePage">
+    <div class="section-head service-head">
+      <div>
+        <span class="eyebrow">Cost Per Service</span>
+        <h2>Service cost by cloud account</h2>
+        <p class="section-copy">
+          Top service totals by linked cloud account for the current billing month, including compute and platform services such as EC2, Virtual Machines, and Compute Engine.
+        </p>
+      </div>
+      <span class="mini-badge">{{ isLoadingOverview ? 'Refreshing' : 'Account service view' }}</span>
+    </div>
+
+    <div class="service-groups">
+      <article class="service-group" *ngFor="let group of accountServiceGroups; trackBy: trackByAccountServiceGroup">
+        <div class="service-group-header">
+          <div>
+            <span class="provider-name">{{ group.accountName }}</span>
+            <p class="service-subcopy">
+              {{ group.services.length > 0 ? 'Highest monthly service cost entries' : 'No service totals available yet' }}
+            </p>
+          </div>
+          <span class="provider-state">{{ group.provider }} {{ isLoadingOverview ? 'Refreshing' : 'Account view' }}</span>
+        </div>
+
+        <div class="service-list" *ngIf="!isLoadingOverview && group.services.length > 0; else serviceEmpty">
+          <div class="service-row" *ngFor="let item of group.services; trackBy: trackByProviderService">
+            <span class="service-name">{{ item.serviceName }}</span>
+            <strong class="service-amount">{{ item.amount }}</strong>
+          </div>
+        </div>
+
+        <ng-template #serviceEmpty>
+          <div class="service-empty">
+            {{ isLoadingOverview ? 'Loading...' : 'No service cost data yet' }}
+          </div>
+        </ng-template>
+      </article>
+    </div>
+  </mat-card>
+
+  <section id="dashboard-action-results" class="drilldown-card" *ngIf="isWorkspacePage && selectedActionCardId">
+    <div class="section-head">
+      <div>
+        <span class="eyebrow">Action Results</span>
+        <h2>{{ selectedActionCardTitle }}</h2>
+        <p class="section-copy">
+          Focused inventory list for the selected action card. Choose any row to open full resource detail below when needed.
+        </p>
+      </div>
+      <div class="breadcrumb-row">
+        <span class="provider-state">{{ selectedActionCardResources.length }} total</span>
+        <button class="toolbar-action" type="button" (click)="clearActionResults()">Close</button>
+      </div>
+    </div>
+
+    <div class="service-list drilldown-resource-list" *ngIf="selectedActionCardResources.length > 0; else emptyActionResults">
+      <button
+        class="service-row service-row-button"
+        type="button"
+        *ngFor="let resource of visibleSelectedActionCardResources"
+        (click)="drillToResource(resource.resource_id)">
+        <div class="recommendation-main">
+          <span class="service-name">{{ resource.resource_name }}</span>
+          <span class="recommendation-meta">{{ resource.account_name }} · {{ resource.cloud_provider }} · {{ resource.resource_type }} · {{ resource.region_code || 'Unknown' }}</span>
+        </div>
+        <strong class="service-amount">{{ resource.lifecycle_state || 'Unknown' }}</strong>
+      </button>
+    </div>
+  </section>
+
+  <section id="dashboard-drilldown" class="drilldown-card" *ngIf="isWorkspacePage">
+    <div class="section-head">
+      <div>
+        <span class="eyebrow">Drill Down</span>
+        <h2>Provider to account to resource workflow</h2>
+        <p class="section-copy">
+          Navigate from provider summary into account scope, then open any resource for detailed metadata.
+        </p>
+      </div>
+      <div class="breadcrumb-row">
+        <button
+          *ngFor="let crumb of drilldownBreadcrumbs"
+          class="breadcrumb-chip"
+          type="button"
+          (click)="resetDrilldown(crumb.level)">
+          {{ crumb.label }}
+        </button>
+      </div>
+    </div>
+
+    <div class="drilldown-grid">
+      <div class="drilldown-column">
+        <div class="inventory-chart-head">
+          <h3>Providers</h3>
+          <span class="provider-state">{{ drilldownProviders.length }} visible</span>
+        </div>
+        <div class="service-list">
+          <button class="service-row service-row-button" type="button" *ngFor="let item of drilldownProviders; trackBy: trackByDrilldownProvider" (click)="drillToProvider(item.provider)">
+            <span class="service-name">{{ item.provider }}</span>
+            <strong class="service-amount">{{ item.count }}</strong>
+          </button>
+        </div>
+      </div>
+
+      <div class="drilldown-column">
+        <div class="inventory-chart-head">
+          <h3>Accounts</h3>
+          <span class="provider-state">{{ drilldownAccounts.length }} visible</span>
+        </div>
+        <div class="service-list">
+          <button class="service-row service-row-button" type="button" *ngFor="let account of drilldownAccounts; trackBy: trackByCloudAccount" (click)="drillToAccount(account.cloud_account_id)">
+            <span class="service-name">{{ account.account_name }} ({{ account.cloud_provider }})</span>
+            <strong class="service-amount">{{ account.region_code || 'No region' }}</strong>
+          </button>
+        </div>
+      </div>
+
+      <div class="drilldown-column">
+        <div class="inventory-chart-head">
+          <h3>Resource Types</h3>
+          <span class="provider-state">{{ drilldownResourceTypes.length }} visible</span>
+        </div>
+        <div class="service-list">
+          <button class="service-row service-row-button" type="button" *ngFor="let item of drilldownResourceTypes; trackBy: trackByDrilldownResourceType" (click)="drillToResourceType(item.resourceType)">
+            <span class="service-name">{{ item.resourceType }}</span>
+            <strong class="service-amount">{{ item.count }}</strong>
+          </button>
+        </div>
+      </div>
+
+      <div class="drilldown-column">
+        <div class="inventory-chart-head">
+          <h3>Resources</h3>
+          <span class="provider-state">{{ drilldownResources.length }} visible</span>
+        </div>
+        <div class="service-list drilldown-resource-list">
+          <button class="service-row service-row-button" type="button" *ngFor="let resource of visibleActionResourceRows" (click)="drillToResource(resource.resource_id)">
+            <div class="recommendation-main drilldown-resource-main">
+              <div class="drilldown-resource-title-row">
+                <span class="service-name">{{ resource.resource_name }}</span>
+                <span class="drilldown-resource-type">{{ resource.resource_type }}</span>
+              </div>
+              <span class="recommendation-meta">{{ resource.account_name }} · {{ resource.service_name }} · {{ resource.region_code || 'Unknown' }}</span>
+            </div>
+            <strong class="service-amount">{{ resource.lifecycle_state || 'Unknown' }}</strong>
+          </button>
+        </div>
+      </div>
+
+      <div class="drilldown-column detail-column" *ngIf="selectedResource">
+        <div class="inventory-chart-head">
+          <h3>Resource Detail</h3>
+          <span class="provider-state">{{ selectedResource.cloud_provider }}</span>
+        </div>
+        <div class="detail-grid">
+          <article class="meta-chip"><span class="meta-label">Account</span><strong>{{ selectedResource.account_name }}</strong></article>
+          <article class="meta-chip"><span class="meta-label">Region</span><strong>{{ selectedResource.region_code || 'Unknown' }}</strong></article>
+          <article class="meta-chip"><span class="meta-label">Type</span><strong>{{ selectedResource.resource_type }}</strong></article>
+          <article class="meta-chip"><span class="meta-label">Lifecycle</span><strong>{{ selectedResource.lifecycle_state }}</strong></article>
+          <article class="meta-chip"><span class="meta-label">Owner</span><strong>{{ selectedResource.owner_tag || 'Unassigned' }}</strong></article>
+          <article class="meta-chip"><span class="meta-label">Application</span><strong>{{ selectedResource.application_tag || 'Not tagged' }}</strong></article>
+          <article class="meta-chip"><span class="meta-label">Environment</span><strong>{{ selectedResource.environment_tag || 'Not tagged' }}</strong></article>
+          <article class="meta-chip"><span class="meta-label">Exposure</span><strong>{{ selectedResource.network_exposure_level || selectedResource.canonical_exposure_category || 'Internal' }}</strong></article>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <ng-template #emptyExecutiveAccounts>
+    <div class="service-empty">No account cost data yet</div>
+  </ng-template>
+  <ng-template #emptyExecutiveServices>
+    <div class="service-empty">No service cost data yet</div>
+  </ng-template>
+  <ng-template #emptyExecutiveAlerts>
+    <div class="service-empty">No anomaly alerts currently open</div>
+  </ng-template>
+  <ng-template #emptyExecutiveSavings>
+    <div class="service-empty">No savings opportunities available yet</div>
+  </ng-template>
+  <ng-template #emptyIdleScoring>
+    <div class="service-empty">No idle risk signals scored yet</div>
+  </ng-template>
+  <ng-template #emptyCostAnomalies>
+    <div class="service-empty">No cost anomalies currently flagged</div>
+  </ng-template>
+  <ng-template #emptyRightsizing>
+    <div class="service-empty">No rightsizing recommendations available yet</div>
+  </ng-template>
+  <ng-template #emptyCommitments>
+    <div class="service-empty">No commitment planning candidates available yet</div>
+  </ng-template>
+  <ng-template #emptyOrphaned>
+    <div class="service-empty">No orphaned resources detected</div>
+  </ng-template>
+  <ng-template #emptyExpiring>
+    <div class="service-empty">No expiring credentials within the warning window</div>
+  </ng-template>
+  <ng-template #emptyDiscoveries>
+    <div class="service-empty">No failed discoveries detected</div>
+  </ng-template>
+  <ng-template #emptyStale>
+    <div class="service-empty">No stale accounts currently flagged</div>
+  </ng-template>
+  <ng-template #emptyExposed>
+    <div class="service-empty">No internet-reachable assets currently listed</div>
+  </ng-template>
+  <ng-template #emptyUntagged>
+    <div class="service-empty">No untagged resources currently listed</div>
+  </ng-template>
+  <ng-template #emptyRegions>
+    <div class="service-empty">No noncompliant regions currently flagged</div>
+  </ng-template>
+  <ng-template #emptyOwnership>
+    <div class="service-empty">No owner or cost center gaps currently listed</div>
+  </ng-template>
+  <ng-template #emptyIdentityRisks>
+    <div class="service-empty">No risky identity patterns currently detected</div>
+  </ng-template>
+  <ng-template #emptyTagCoverage>
+    <div class="service-empty">No governance tag coverage metrics available yet</div>
+  </ng-template>
+</section>

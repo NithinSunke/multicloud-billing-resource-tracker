@@ -1,0 +1,43 @@
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: mct-backend
+    restart: unless-stopped
+    env_file:
+      - .env.docker
+    environment:
+      APP_HOST: 0.0.0.0
+      APP_PORT: 8001
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+    ports:
+      - "8001:8001"
+    depends_on:
+      - redis
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    container_name: mct-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "4300:4300"
+
+  redis:
+    image: redis:7-alpine
+    container_name: mct-redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+
+volumes:
+  redis_data:
+

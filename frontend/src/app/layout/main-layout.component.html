@@ -1,0 +1,41 @@
+<div class="app-shell">
+  <div class="shell-main">
+    <mat-toolbar class="shell-toolbar">
+      <a class="toolbar-brand" routerLink="/dashboard" aria-label="Open analytics">
+        <span class="brand-mark">MC</span>
+        <span class="toolbar-copy">
+          <span class="toolbar-title">Multi-Cloud Cost & Resource Tracker</span>
+          <span class="toolbar-subtitle">Operational dashboard for spend, provider coverage, and inventory</span>
+        </span>
+      </a>
+
+      <nav class="top-nav" aria-label="Primary navigation">
+        <a
+          class="top-nav-link"
+          *ngFor="let item of navItems"
+          [routerLink]="item.route"
+          routerLinkActive="active-top-nav-link"
+          [routerLinkActiveOptions]="{ exact: item.exact ?? false }">
+          <span class="top-nav-label">{{ item.label }}</span>
+          <span class="top-nav-copy">{{ item.shortDescription }}</span>
+        </a>
+      </nav>
+
+      <span class="spacer"></span>
+
+      <div class="toolbar-actions" *ngIf="authService.isAuthenticated()">
+        <div class="toolbar-identity">
+          <span class="identity-label">Signed in as</span>
+          <span class="identity-value">{{ authService.userEmail() }}</span>
+        </div>
+        <button class="toolbar-logout-button" mat-stroked-button type="button" (click)="logout()">
+          Logout
+        </button>
+      </div>
+    </mat-toolbar>
+
+    <main class="shell-content">
+      <router-outlet></router-outlet>
+    </main>
+  </div>
+</div>

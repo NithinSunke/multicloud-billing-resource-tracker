@@ -1,0 +1,274 @@
+<section class="accounts-shell">
+  <section class="accounts-hero">
+    <div class="hero-copy">
+      <p class="eyebrow">Cloud Account Management</p>
+      <h1>Operate provider access from a calmer, cleaner control surface.</h1>
+      <p class="hero-text">
+        Connect cloud accounts, rotate credentials, trigger discovery, and review your live inventory from a single dedicated page built for operations.
+      </p>
+
+      <div class="hero-pills">
+        <span class="hero-pill">Signed in as {{ authService.userEmail() || 'operator' }}</span>
+        <span class="hero-pill">Coverage {{ coverageLabel }}</span>
+      </div>
+    </div>
+
+    <div class="hero-summary">
+      <article class="hero-stat">
+        <span class="hero-stat-label">Linked Accounts</span>
+        <strong>{{ cloudAccounts.length }}</strong>
+      </article>
+      <article class="hero-stat">
+        <span class="hero-stat-label">Mode</span>
+        <strong>{{ isEditingAccount ? 'Editing' : 'Ready' }}</strong>
+      </article>
+      <article class="hero-stat">
+        <span class="hero-stat-label">Providers</span>
+        <strong>{{ coverageLabel }}</strong>
+      </article>
+    </div>
+  </section>
+
+  <section class="accounts-stack">
+    <section class="stack-section">
+      <mat-card class="panel-card account-manager-card">
+        <div class="panel-header">
+          <div>
+            <p class="eyebrow">Connection Setup</p>
+            <h3>Add, edit, and secure provider access</h3>
+            <p class="panel-subtitle">Create encrypted provider connections and keep discovery credentials current.</p>
+          </div>
+          <div class="panel-actions">
+            <button
+              class="rotate-action"
+              type="button"
+              [disabled]="isRotatingEncryption"
+              (click)="rotateEncryption()">
+              {{ isRotatingEncryption ? 'Rotating...' : 'Rotate Encryption Keys' }}
+            </button>
+            <span class="panel-badge">{{ isEditingAccount ? 'Editing' : 'Ready' }}</span>
+          </div>
+        </div>
+
+        <div class="provider-band">
+          <span *ngFor="let provider of providerOptions" [class.active-provider]="provider === accountForm.controls.cloud_provider.value">
+            {{ provider }}
+          </span>
+        </div>
+
+        <form class="account-form" [formGroup]="accountForm" (ngSubmit)="submitAccount()">
+          <label class="field-block">
+            <span class="field-label">Provider</span>
+            <select class="account-input" formControlName="cloud_provider">
+              <option *ngFor="let provider of providerOptions" [value]="provider">{{ provider }}</option>
+            </select>
+          </label>
+
+          <label class="field-block">
+            <span class="field-label">Account Name</span>
+            <input class="account-input" formControlName="account_name" type="text" placeholder="Production AWS Account" />
+          </label>
+
+          <label class="field-block">
+            <span class="field-label">{{ activeProviderConfig.accountIdentifierLabel }}</span>
+            <input
+              class="account-input"
+              formControlName="account_identifier"
+              type="text"
+              [placeholder]="activeProviderConfig.accountIdentifierPlaceholder" />
+          </label>
+
+          <label class="field-block">
+            <span class="field-label">{{ activeProviderConfig.tenantLabel }}</span>
+            <input
+              class="account-input"
+              formControlName="tenant_identifier"
+              type="text"
+              [placeholder]="activeProviderConfig.tenantPlaceholder" />
+          </label>
+
+          <label class="field-block">
+            <span class="field-label">{{ activeProviderConfig.regionLabel }}</span>
+            <input
+              class="account-input"
+              formControlName="region_code"
+              type="text"
+              [placeholder]="activeProviderConfig.regionPlaceholder" />
+          </label>
+
+          <label class="field-block">
+            <span class="field-label">Credential Reference</span>
+            <input
+              class="account-input"
+              formControlName="credentials_ref"
+              type="text"
+              [placeholder]="activeProviderConfig.credentialsRefPlaceholder" />
+          </label>
+
+          <label class="field-block">
+            <span class="field-label">{{ activeProviderConfig.credentials[0].label }}</span>
+            <input
+              class="account-input"
+              formControlName="credential_one"
+              [type]="activeProviderConfig.credentials[0].type"
+              [placeholder]="activeProviderConfig.credentials[0].placeholder" />
+          </label>
+
+          <label class="field-block">
+            <span class="field-label">{{ activeProviderConfig.credentials[1].label }}</span>
+            <input
+              class="account-input"
+              formControlName="credential_two"
+              [type]="activeProviderConfig.credentials[1].type"
+              [placeholder]="activeProviderConfig.credentials[1].placeholder" />
+          </label>
+
+          <div class="provider-helper-card">
+            <span class="provider-helper-kicker">Provider Guidance</span>
+            <p class="provider-helper">{{ activeProviderConfig.helperText }}</p>
+          </div>
+
+          <p class="success" *ngIf="accountSuccessMessage">{{ accountSuccessMessage }}</p>
+          <p class="error" *ngIf="accountErrorMessage">{{ accountErrorMessage }}</p>
+
+          <div class="form-actions">
+            <button class="primary-action" mat-raised-button color="primary" type="submit" [disabled]="isSavingAccount">
+              {{ isSavingAccount ? (isEditingAccount ? 'Updating...' : 'Adding...') : (isEditingAccount ? 'Update Account' : 'Add Account') }}
+            </button>
+
+            <button *ngIf="isEditingAccount" class="secondary-action" mat-stroked-button type="button" (click)="cancelEdit()">
+              Cancel Edit
+            </button>
+          </div>
+        </form>
+      </mat-card>
+    </section>
+
+    <section class="stack-section">
+      <mat-card class="panel-card inventory-card">
+        <div class="panel-header">
+          <div>
+            <p class="eyebrow">Current Cloud Account Inventory</p>
+            <h3>All linked providers in one place</h3>
+            <p class="panel-subtitle">Review credential posture, region coverage, and trigger discovery directly from the inventory list.</p>
+          </div>
+          <span class="panel-badge">{{ cloudAccounts.length }} linked</span>
+        </div>
+
+        <p class="loading-copy" *ngIf="isLoadingAccounts">Loading cloud accounts...</p>
+
+        <div class="empty-state" *ngIf="!isLoadingAccounts && cloudAccounts.length === 0">
+          <h4>No cloud accounts connected yet.</h4>
+          <p>Add your first AWS, Azure, GCP, or OCI account using the form on this page.</p>
+        </div>
+
+        <div class="account-list" *ngIf="!isLoadingAccounts && cloudAccounts.length > 0">
+          <article class="account-row" *ngFor="let account of cloudAccounts; trackBy: trackByCloudAccountId">
+            <div class="account-row-main">
+              <div class="provider-badge">{{ account.cloud_provider }}</div>
+
+              <div class="account-identity">
+                <h4>{{ account.account_name }}</h4>
+                <p>{{ account.account_identifier }}</p>
+              </div>
+
+              <div class="account-details">
+                <span>{{ account.region_code || 'No region set' }}</span>
+                <span>{{ account.credentials_algorithm }}</span>
+                <span>{{ account.status }}</span>
+                <span>
+                  {{ account.last_successful_sync_at ? ('Last sync ' + (account.last_successful_sync_at | date: 'short')) : 'Never synced' }}
+                </span>
+              </div>
+            </div>
+
+            <div class="account-actions">
+              <button
+                class="discover-action"
+                type="button"
+                [disabled]="isDiscovering(account) || isSyncingCost(account)"
+                (click)="discoverAccount(account)">
+                {{ isDiscovering(account) ? 'Discovery Running...' : 'Discover Resources' }}
+              </button>
+              <button
+                class="cost-sync-action"
+                type="button"
+                [disabled]="isSyncingCost(account) || isDiscovering(account)"
+                (click)="syncCostData(account)">
+                {{ isSyncingCost(account) ? 'Syncing Cost...' : 'Sync Cost Data' }}
+              </button>
+              <button
+                *ngIf="isDiscovering(account)"
+                class="cancel-action"
+                type="button"
+                (click)="cancelDiscovery(account)">
+                Cancel Discovery
+              </button>
+              <button class="edit-action" type="button" (click)="startEdit(account)">Edit</button>
+              <button
+                class="delete-action"
+                type="button"
+                [disabled]="deletingAccountId === account.cloud_account_id"
+                (click)="deleteAccount(account)">
+                {{ deletingAccountId === account.cloud_account_id ? 'Deleting...' : 'Delete' }}
+              </button>
+            </div>
+
+            <section class="discovery-status-card" *ngIf="currentDiscoveryStatus(account) as status">
+              <div class="discovery-status-header">
+                <div class="status-chip-row">
+                  <span class="status-chip" [attr.data-state]="status.ui_status">{{ formatUiStatus(status.ui_status) }}</span>
+                  <span class="status-chip progress-chip">{{ status.progress_percent }}%</span>
+                  <span class="status-chip muted-chip" *ngIf="status.run_id">Run #{{ status.run_id }}</span>
+                  <span class="status-chip muted-chip">Resources {{ status.resource_count }}</span>
+                </div>
+                <div class="sync-metadata">
+                  <span *ngIf="status.started_at">Started {{ status.started_at | date: 'medium' }}</span>
+                  <span *ngIf="status.completed_at">Finished {{ status.completed_at | date: 'medium' }}</span>
+                  <span>
+                    Last successful sync
+                    {{ status.last_successful_sync_at ? (status.last_successful_sync_at | date: 'medium') : 'Never' }}
+                  </span>
+                </div>
+              </div>
+
+              <div class="progress-track" aria-hidden="true">
+                <div class="progress-fill" [style.width.%]="status.progress_percent"></div>
+              </div>
+
+              <p class="discovery-result">
+                {{ status.current_step || status.message || 'Discovery job metadata available.' }}
+              </p>
+
+              <p class="discovery-error" *ngIf="status.errors.length > 0">
+                {{ status.errors[0] }}
+              </p>
+
+              <div class="partial-failure-card" *ngIf="status.partial_failures.length > 0">
+                <p class="partial-title">Partial failures by region or service</p>
+                <div class="partial-list">
+                  <article class="partial-item" *ngFor="let failure of status.partial_failures">
+                    <strong>{{ failure.scope_name }}</strong>
+                    <span>{{ failure.scope_type }}</span>
+                    <p>{{ failure.message }}</p>
+                  </article>
+                </div>
+              </div>
+
+              <div class="job-log-card" *ngIf="status.logs.length > 0">
+                <p class="log-title">Latest discovery logs</p>
+                <div class="job-log-list">
+                  <article class="job-log-item" *ngFor="let log of status.logs; trackBy: trackByLogIndex">
+                    <span class="log-time">{{ log.timestamp | date: 'shortTime' }}</span>
+                    <span class="log-level">{{ log.level }}</span>
+                    <span class="log-message">{{ log.message }}</span>
+                  </article>
+                </div>
+              </div>
+            </section>
+          </article>
+        </div>
+      </mat-card>
+    </section>
+  </section>
+</section>

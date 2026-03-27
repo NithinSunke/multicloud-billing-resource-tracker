@@ -1,0 +1,228 @@
+PROMPT ============================================================
+PROMPT Multi-Cloud Bill Tracker Required Object Validation
+PROMPT ============================================================
+
+PROMPT ------------------------------------------------------------
+PROMPT Required Tables
+PROMPT ------------------------------------------------------------
+WITH expected_tables AS (
+    SELECT 'MCT_USERS' AS object_name FROM dual UNION ALL
+    SELECT 'MCT_AUDIT_LOGS' FROM dual UNION ALL
+    SELECT 'MCT_CLOUD_ACCOUNTS' FROM dual UNION ALL
+    SELECT 'MCT_RESOURCES' FROM dual UNION ALL
+    SELECT 'MCT_COST_DATA' FROM dual UNION ALL
+    SELECT 'MCT_ALERTS' FROM dual UNION ALL
+    SELECT 'MCT_OPTIMIZATION_RECOMMENDATIONS' FROM dual UNION ALL
+    SELECT 'MCT_RESOURCE_UTILIZATION_SNAPSHOTS' FROM dual UNION ALL
+    SELECT 'MCT_COST_ANOMALY_EVENTS' FROM dual UNION ALL
+    SELECT 'MCT_COMMITMENT_PLANS' FROM dual UNION ALL
+    SELECT 'MCT_DISCOVERY_RUNS' FROM dual UNION ALL
+    SELECT 'MCT_PROVIDER_API_SNAPSHOTS' FROM dual UNION ALL
+    SELECT 'MCT_RESOURCE_TAGS' FROM dual UNION ALL
+    SELECT 'MCT_RESOURCE_RELATIONSHIPS' FROM dual UNION ALL
+    SELECT 'MCT_INVENTORY_RESOURCE_SNAPSHOTS' FROM dual UNION ALL
+    SELECT 'MCT_JOB_REQUESTS' FROM dual UNION ALL
+    SELECT 'MCT_COST_DATA_HIST_P' FROM dual UNION ALL
+    SELECT 'MCT_INVENTORY_SNAPSHOTS_P' FROM dual
+)
+SELECT
+    et.object_name,
+    CASE WHEN ut.table_name IS NOT NULL THEN 'PRESENT' ELSE 'MISSING' END AS status
+FROM expected_tables et
+LEFT JOIN user_tables ut
+  ON ut.table_name = et.object_name
+ORDER BY et.object_name;
+
+PROMPT ------------------------------------------------------------
+PROMPT Required Views, Materialized Views, Packages
+PROMPT ------------------------------------------------------------
+WITH expected_objects AS (
+    SELECT 'VIEW' AS object_type, 'MCT_V_RESOURCE_UTILIZATION_LATEST' AS object_name FROM dual UNION ALL
+    SELECT 'VIEW', 'MCT_V_RESOURCE_ANALYTICS_BASE' FROM dual UNION ALL
+    SELECT 'VIEW', 'MCT_V_MONTHLY_SERVICE_COST' FROM dual UNION ALL
+    SELECT 'VIEW', 'MCT_V_LATEST_DISCOVERY_RUNS' FROM dual UNION ALL
+    SELECT 'VIEW', 'MCT_V_INVENTORY_CHANGES_PREVIOUS_RUN' FROM dual UNION ALL
+    SELECT 'VIEW', 'MCT_V_CLOUD_ACCOUNTS_MASKED' FROM dual UNION ALL
+    SELECT 'MATERIALIZED VIEW', 'MCT_MV_DASH_PROVIDER_MONTHLY' FROM dual UNION ALL
+    SELECT 'MATERIALIZED VIEW', 'MCT_MV_DASH_SERVICE_MONTHLY' FROM dual UNION ALL
+    SELECT 'MATERIALIZED VIEW', 'MCT_MV_DASH_ACCOUNT_DAILY' FROM dual UNION ALL
+    SELECT 'MATERIALIZED VIEW', 'MCT_MV_DASH_RESOURCE_POSTURE' FROM dual UNION ALL
+    SELECT 'MATERIALIZED VIEW', 'MCT_MV_DASH_ACCOUNT_HEALTH' FROM dual UNION ALL
+    SELECT 'PACKAGE', 'MCT_AUTH_PKG' FROM dual UNION ALL
+    SELECT 'PACKAGE', 'MCT_COST_PKG' FROM dual UNION ALL
+    SELECT 'PACKAGE', 'MCT_DASHBOARD_PKG' FROM dual UNION ALL
+    SELECT 'PACKAGE', 'MCT_RECOMMENDATION_PKG' FROM dual UNION ALL
+    SELECT 'PACKAGE', 'MCT_ANOMALY_PKG' FROM dual UNION ALL
+    SELECT 'PACKAGE', 'MCT_MAINTENANCE_PKG' FROM dual
+)
+SELECT
+    eo.object_type,
+    eo.object_name,
+    COALESCE(uo.status, 'MISSING') AS status
+FROM expected_objects eo
+LEFT JOIN user_objects uo
+  ON uo.object_type = eo.object_type
+ AND uo.object_name = eo.object_name
+ORDER BY eo.object_type, eo.object_name;
+
+PROMPT ------------------------------------------------------------
+PROMPT Required Scheduler Jobs
+PROMPT ------------------------------------------------------------
+WITH expected_jobs AS (
+    SELECT 'MCT_JOB_NIGHTLY_DISCOVERY' AS job_name FROM dual UNION ALL
+    SELECT 'MCT_JOB_HOURLY_COST_SYNC' FROM dual UNION ALL
+    SELECT 'MCT_JOB_DAILY_ROLLUPS' FROM dual UNION ALL
+    SELECT 'MCT_JOB_STALE_ACCOUNT_CHECK' FROM dual
+)
+SELECT
+    ej.job_name,
+    CASE WHEN usj.job_name IS NOT NULL THEN 'PRESENT' ELSE 'MISSING' END AS status,
+    usj.enabled,
+    usj.state,
+    usj.repeat_interval
+FROM expected_jobs ej
+LEFT JOIN user_scheduler_jobs usj
+  ON usj.job_name = ej.job_name
+ORDER BY ej.job_name;
+
+PROMPT ------------------------------------------------------------
+PROMPT Required Indexes
+PROMPT ------------------------------------------------------------
+WITH expected_indexes AS (
+    SELECT 'IDX_MCT_CLOUD_ACCOUNTS_USER_PROVIDER' AS index_name FROM dual UNION ALL
+    SELECT 'IDX_MCT_RESOURCES_EXPOSURE' FROM dual UNION ALL
+    SELECT 'IDX_MCT_RESOURCES_OWNER' FROM dual UNION ALL
+    SELECT 'IDX_MCT_RESOURCES_PUBLIC_IP' FROM dual UNION ALL
+    SELECT 'IDX_MCT_RESOURCES_CANONICAL_CAT' FROM dual UNION ALL
+    SELECT 'IDX_MCT_COST_DATA_CANONICAL_SERVICE' FROM dual UNION ALL
+    SELECT 'IDX_MCT_COST_DATA_PRICING_MODEL' FROM dual UNION ALL
+    SELECT 'IDX_MCT_DISCOVERY_RUNS_ACCOUNT' FROM dual UNION ALL
+    SELECT 'IDX_MCT_DISCOVERY_RUNS_STATUS' FROM dual UNION ALL
+    SELECT 'IDX_MCT_PROVIDER_API_SNAPSHOTS_RUN' FROM dual UNION ALL
+    SELECT 'IDX_MCT_PROVIDER_API_SNAPSHOTS_RESOURCE' FROM dual UNION ALL
+    SELECT 'IDX_MCT_RESOURCE_TAGS_KEY' FROM dual UNION ALL
+    SELECT 'IDX_MCT_RESOURCE_TAGS_RESOURCE' FROM dual UNION ALL
+    SELECT 'IDX_MCT_RESOURCE_REL_SOURCE' FROM dual UNION ALL
+    SELECT 'IDX_MCT_RESOURCE_REL_TARGET' FROM dual UNION ALL
+    SELECT 'IDX_MCT_INVENTORY_SNAPSHOTS_RUN' FROM dual UNION ALL
+    SELECT 'IDX_MCT_INVENTORY_SNAPSHOTS_ACCOUNT' FROM dual UNION ALL
+    SELECT 'IDX_MCT_JOB_REQUESTS_STATUS' FROM dual UNION ALL
+    SELECT 'IDX_MCT_JOB_REQUESTS_ACCOUNT' FROM dual UNION ALL
+    SELECT 'IDX_MCT_AUDIT_LOGS_ENTITY_ACTION' FROM dual UNION ALL
+    SELECT 'IDX_MCT_AUDIT_LOGS_ACTOR' FROM dual
+)
+SELECT
+    ei.index_name,
+    CASE WHEN ui.index_name IS NOT NULL THEN 'PRESENT' ELSE 'MISSING' END AS status
+FROM expected_indexes ei
+LEFT JOIN user_indexes ui
+  ON ui.index_name = ei.index_name
+ORDER BY ei.index_name;
+
+PROMPT ------------------------------------------------------------
+PROMPT Critical Constraints
+PROMPT ------------------------------------------------------------
+WITH expected_constraints AS (
+    SELECT 'CK_MCT_RESOURCES_SUBNET_TYPE' AS constraint_name FROM dual UNION ALL
+    SELECT 'CK_MCT_RESOURCES_EXPOSURE' FROM dual UNION ALL
+    SELECT 'CK_MCT_RESOURCES_LB_VISIBILITY' FROM dual UNION ALL
+    SELECT 'CK_MCT_RESOURCES_BUCKET_PUBLIC' FROM dual UNION ALL
+    SELECT 'CK_MCT_RESOURCES_DB_EXPOSURE' FROM dual UNION ALL
+    SELECT 'CK_MCT_RESOURCES_CANONICAL_CAT' FROM dual UNION ALL
+    SELECT 'CK_MCT_RESOURCES_CANONICAL_EXPOSURE' FROM dual UNION ALL
+    SELECT 'CK_MCT_COST_DATA_SERVICE_CAT' FROM dual UNION ALL
+    SELECT 'CK_MCT_COST_DATA_PRICING_MODEL' FROM dual UNION ALL
+    SELECT 'CK_MCT_COST_DATA_UNIT_FAMILY' FROM dual UNION ALL
+    SELECT 'CK_MCT_AUDIT_LOGS_STATUS' FROM dual
+)
+SELECT
+    ec.constraint_name,
+    CASE WHEN uc.constraint_name IS NOT NULL THEN 'PRESENT' ELSE 'MISSING' END AS status
+FROM expected_constraints ec
+LEFT JOIN user_constraints uc
+  ON uc.constraint_name = ec.constraint_name
+ORDER BY ec.constraint_name;
+
+PROMPT ------------------------------------------------------------
+PROMPT Critical Columns
+PROMPT ------------------------------------------------------------
+WITH expected_columns AS (
+    SELECT 'MCT_CLOUD_ACCOUNTS' AS table_name, 'CREDENTIALS_ENCRYPTED' AS column_name FROM dual UNION ALL
+    SELECT 'MCT_CLOUD_ACCOUNTS', 'CREDENTIALS_ALGORITHM' FROM dual UNION ALL
+    SELECT 'MCT_RESOURCES', 'RESOURCE_METADATA_JSON' FROM dual UNION ALL
+    SELECT 'MCT_RESOURCES', 'PUBLIC_IP_ADDRESS' FROM dual UNION ALL
+    SELECT 'MCT_RESOURCES', 'PRIVATE_IP_ADDRESS' FROM dual UNION ALL
+    SELECT 'MCT_RESOURCES', 'SUBNET_IDENTIFIER' FROM dual UNION ALL
+    SELECT 'MCT_RESOURCES', 'SUBNET_TYPE' FROM dual UNION ALL
+    SELECT 'MCT_RESOURCES', 'NETWORK_EXPOSURE_LEVEL' FROM dual UNION ALL
+    SELECT 'MCT_RESOURCES', 'LOAD_BALANCER_VISIBILITY' FROM dual UNION ALL
+    SELECT 'MCT_RESOURCES', 'BUCKET_PUBLIC_ACCESS' FROM dual UNION ALL
+    SELECT 'MCT_RESOURCES', 'DB_ENDPOINT_EXPOSURE' FROM dual UNION ALL
+    SELECT 'MCT_RESOURCES', 'OWNER_TAG' FROM dual UNION ALL
+    SELECT 'MCT_RESOURCES', 'ENVIRONMENT_TAG' FROM dual UNION ALL
+    SELECT 'MCT_RESOURCES', 'COST_CENTER_TAG' FROM dual UNION ALL
+    SELECT 'MCT_RESOURCES', 'APPLICATION_TAG' FROM dual UNION ALL
+    SELECT 'MCT_RESOURCES', 'BUSINESS_UNIT_TAG' FROM dual UNION ALL
+    SELECT 'MCT_RESOURCES', 'CANONICAL_RESOURCE_CATEGORY' FROM dual UNION ALL
+    SELECT 'MCT_RESOURCES', 'CANONICAL_SERVICE_CATEGORY' FROM dual UNION ALL
+    SELECT 'MCT_RESOURCES', 'CANONICAL_EXPOSURE_CATEGORY' FROM dual UNION ALL
+    SELECT 'MCT_RESOURCES', 'CANONICAL_OWNERSHIP_JSON' FROM dual UNION ALL
+    SELECT 'MCT_COST_DATA', 'CANONICAL_SERVICE_CATEGORY' FROM dual UNION ALL
+    SELECT 'MCT_COST_DATA', 'CANONICAL_PRICING_MODEL' FROM dual UNION ALL
+    SELECT 'MCT_COST_DATA', 'CANONICAL_UNIT_FAMILY' FROM dual UNION ALL
+    SELECT 'MCT_COST_DATA', 'CANONICAL_DIMENSION_JSON' FROM dual UNION ALL
+    SELECT 'MCT_AUDIT_LOGS', 'ACTION_STATUS' FROM dual UNION ALL
+    SELECT 'MCT_AUDIT_LOGS', 'ACTION_CONTEXT_JSON' FROM dual
+)
+SELECT
+    ec.table_name,
+    ec.column_name,
+    CASE WHEN utc.column_name IS NOT NULL THEN 'PRESENT' ELSE 'MISSING' END AS status,
+    utc.data_type
+FROM expected_columns ec
+LEFT JOIN user_tab_columns utc
+  ON utc.table_name = ec.table_name
+ AND utc.column_name = ec.column_name
+ORDER BY ec.table_name, ec.column_name;
+
+PROMPT ------------------------------------------------------------
+PROMPT Invalid Critical Objects
+PROMPT ------------------------------------------------------------
+SELECT object_name, object_type, status
+FROM user_objects
+WHERE object_name IN (
+    'MCT_AUTH_PKG',
+    'MCT_COST_PKG',
+    'MCT_DASHBOARD_PKG',
+    'MCT_RECOMMENDATION_PKG',
+    'MCT_ANOMALY_PKG',
+    'MCT_MAINTENANCE_PKG',
+    'MCT_V_RESOURCE_UTILIZATION_LATEST',
+    'MCT_V_RESOURCE_ANALYTICS_BASE',
+    'MCT_V_MONTHLY_SERVICE_COST',
+    'MCT_V_LATEST_DISCOVERY_RUNS',
+    'MCT_V_INVENTORY_CHANGES_PREVIOUS_RUN',
+    'MCT_V_CLOUD_ACCOUNTS_MASKED',
+    'MCT_MV_DASH_PROVIDER_MONTHLY',
+    'MCT_MV_DASH_SERVICE_MONTHLY',
+    'MCT_MV_DASH_ACCOUNT_DAILY',
+    'MCT_MV_DASH_RESOURCE_POSTURE',
+    'MCT_MV_DASH_ACCOUNT_HEALTH'
+)
+AND status <> 'VALID'
+ORDER BY object_type, object_name;
+
+PROMPT ------------------------------------------------------------
+PROMPT Compile Errors
+PROMPT ------------------------------------------------------------
+SELECT name, type, line, position, text
+FROM user_errors
+WHERE name IN (
+    'MCT_AUTH_PKG',
+    'MCT_COST_PKG',
+    'MCT_DASHBOARD_PKG',
+    'MCT_RECOMMENDATION_PKG',
+    'MCT_ANOMALY_PKG',
+    'MCT_MAINTENANCE_PKG'
+)
+ORDER BY name, sequence;
