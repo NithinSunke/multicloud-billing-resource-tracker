@@ -164,6 +164,10 @@ export class LoginPageComponent {
         return '';
       }
 
+      if (this.looksLikeHtmlResponse(trimmed)) {
+        return '';
+      }
+
       try {
         const parsed = JSON.parse(trimmed) as { detail?: unknown };
         if (typeof parsed.detail === 'string' && parsed.detail.trim()) {
@@ -175,5 +179,10 @@ export class LoginPageComponent {
     }
 
     return '';
+  }
+
+  private looksLikeHtmlResponse(value: string): boolean {
+    const normalized = value.toLowerCase();
+    return normalized.includes('<html') || normalized.includes('<!doctype html');
   }
 }

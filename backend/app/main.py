@@ -1,9 +1,14 @@
+import logging
+
+import oracledb
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.v1.router import api_router
 from app.core.config import settings
 from app.services.job_service import JobService
+
+logger = logging.getLogger(__name__)
 
 
 def create_app() -> FastAPI:
@@ -24,7 +29,12 @@ def create_app() -> FastAPI:
 
     @app.on_event("startup")
     async def recover_orphaned_discovery_jobs() -> None:
-        await JobService().recover_orphaned_jobs()
+        try:
+            await JobService().recover_orphaned_jobs()
+        except oracledb.Error:
+            logger.exception(
+                "Skipping orphaned discovery job recovery because Oracle is unavailable during startup."
+            )
 
     app.include_router(api_router, prefix=settings.api_v1_prefix)
     return app

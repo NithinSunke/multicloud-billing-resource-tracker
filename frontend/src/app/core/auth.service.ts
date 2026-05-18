@@ -94,6 +94,6 @@ export class AuthService {
   private shouldRetryAgainstDirectBackend(error: HttpErrorResponse): boolean {
     const requestUrl = error.url ?? '';
     const isProxyRequest = requestUrl.startsWith(window.location.origin) && requestUrl.includes('/api/v1/');
-    return isProxyRequest && (error.status === 404 || error.status === 0);
+    return isProxyRequest && [0, 404, 502, 504].includes(error.status);
   }
 }

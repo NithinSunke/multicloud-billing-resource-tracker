@@ -46,7 +46,7 @@ async def login(
     except oracledb.Error:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="Authentication service is temporarily unavailable",
+            detail="Authentication service is temporarily unavailable because the Oracle database connection failed.",
         )
     except Exception:
         raise HTTPException(

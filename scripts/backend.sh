@@ -47,9 +47,8 @@ start_service() {
 
   nohup bash -lc "
     cd '$BACKEND_DIR'
-    source .venv/bin/activate
     export PYTHONPATH='$BACKEND_DIR'
-    exec uvicorn app.main:app --host 0.0.0.0 --port 8001
+    exec '$BACKEND_DIR/.venv/bin/python3' -m uvicorn app.main:app --host 0.0.0.0 --port 8001
   " >>"$LOG_FILE" 2>&1 &
 
   echo $! >"$PID_FILE"
